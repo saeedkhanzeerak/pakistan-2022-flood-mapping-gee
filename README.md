@@ -21,6 +21,25 @@ flowchart LR
   I --> J[District stats<br/>FAO GAUL L2 → CSV]
 ```
 
+## Results
+
+The workflow was run in the GEE Code Editor over the Sindh AOI. The post-event composite (late August to early September 2022) shows the detected flood extent concentrated in **north-western Sindh, on the right bank of the Indus**. This matches the pattern of the 2022 event, when water ponded between the Indus and the Kirthar foothills. Smaller detections appear in the **lower Indus delta** near the coast. Permanent water bodies are masked out, so the red pixels show new inundation only.
+
+| Sindh AOI, district units and display layers | Detected flood extent, 2022 (red) |
+|---|---|
+| ![GEE layers](docs/figures/01_gee_districts_layers.png) | ![Flood extent](docs/figures/02_gee_flood_extent_sindh.png) |
+
+*Screenshots from the GEE Code Editor (basemap © Google). Use the layer panel to switch between the pre/post SAR composites, the Sentinel-2 SWIR composite, permanent water and districts.*
+
+### Quantitative outputs
+The district statistics and the SAR-versus-optical agreement score are computed server-side and written by the two export tasks. That keeps the repo light and lets anyone regenerate the numbers for any province.
+
+| Output | How it is produced | Fields |
+|---|---|---|
+| `sindh_flood_extent_2022.tif` | `Export.image.toDrive`, 10 m, EPSG:32642 | `flood` (1 = newly inundated) |
+| `sindh_flood_district_stats_2022.csv` | `Export.table.toDrive` | `ADM2_NAME`, `district_km2`, `flood_km2`, `crop_km2`, `pop_exposed` |
+| Agreement (console) | `errorMatrix` on a 2,000-point stratified sample | overall agreement, Cohen's κ |
+
 ## Datasets (all open, in the GEE catalogue)
 
 | Layer | GEE ID | Role |
@@ -57,6 +76,11 @@ To run the analysis for another province, change `PROVINCE` / `--province` (for 
 - **HAND < 15 m and slope < 5°.** These remove terrain-induced dark returns in the Kirthar Range on the western edge of the province.
 - **Population via fractional overlap.** Each 100 m GHSL cell's population is weighted by the share of its area that is flooded, which avoids counting a whole cell when only part of it is wet.
 - **Validation caveat.** MNDWI is an independent sensor, but it misses water under cloud and under vegetation canopy. The κ score therefore measures *agreement between sensors*, not accuracy against ground truth.
+
+## Extending the work
+- Run the same script for **Balochistan** and **Punjab** by changing `PROVINCE`.
+- Swap the thresholds for **Otsu automatic thresholding** on the post-event histogram for a fully data-driven cut-off.
+- Overlay the exported raster on the power assets in the companion repo below to flag generation sites inside the 2022 flood footprint.
 
 ## Related work
 - [pakistan-power-flood-exposure-gis](https://github.com/saeedkhanzeerak/pakistan-power-flood-exposure-gis): overlay the exported extent on power assets.
