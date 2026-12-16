@@ -1,0 +1,66 @@
+# Pakistan 2022 Monsoon Floods: Sentinel-1 SAR Flood Mapping in Google Earth Engine
+
+An operational, cloud-independent workflow that maps the **2022 Sindh flood extent** from **Sentinel-1 C-band SAR**. The extent is cross-checked against **Sentinel-2 MNDWI** and then used to estimate **population and cropland exposure by district**. Everything runs in Google Earth Engine, so no imagery needs to be downloaded.
+
+> Monsoon cloud cover makes optical imagery unreliable during floods. SAR sees through cloud, and that is why emergency agencies such as UNOSAT and Copernicus EMS rely on it for rapid flood mapping.
+
+## Workflow
+
+```mermaid
+flowchart LR
+  A[S1 GRD VV IW<br/>pre: Jun 2022<br/>post: late Aug–Sep 2022] --> B[Median composite +<br/>50 m focal-median<br/>speckle filter]
+  B --> C[Change detection<br/>ΔVV < −3 dB AND<br/>VV_post < −16 dB]
+  C --> D{Masks}
+  D -->|JRC GSW seasonality ≥ 10 mo| E[remove permanent water]
+  D -->|SRTM slope > 5°| E
+  D -->|MERIT HAND > 15 m| E
+  E --> F[Connected-pixel<br/>cleanup ≥ 8 px]
+  F --> G[Flood extent 10 m]
+  G --> H[S2 MNDWI cross-check<br/>stratified sample,<br/>error matrix + κ]
+  G --> I[Exposure: GHSL 2020 pop,<br/>ESA WorldCover cropland]
+  I --> J[District stats<br/>FAO GAUL L2 → CSV]
+```
+
+## Datasets (all open, in the GEE catalogue)
+
+| Layer | GEE ID | Role |
+|---|---|---|
+| Sentinel-1 GRD | `COPERNICUS/S1_GRD` | flood detection (VV backscatter) |
+| Sentinel-2 SR | `COPERNICUS/S2_SR_HARMONIZED` | MNDWI optical cross-check |
+| JRC Global Surface Water v1.4 | `JRC/GSW1_4/GlobalSurfaceWater` | permanent-water mask |
+| MERIT Hydro | `MERIT/Hydro/v1_0_1` | HAND terrain mask |
+| SRTM 30 m | `USGS/SRTMGL1_003` | slope mask |
+| GHSL population 2020 | `JRC/GHSL/P2023A/GHS_POP` | population exposure |
+| ESA WorldCover 2021 | `ESA/WorldCover/v200` | cropland exposure (class 40) |
+| FAO GAUL 2015 | `FAO/GAUL/2015/level1`, `level2` | province & district units |
+
+## Run it
+
+**Code Editor (fastest).** Open [code.earthengine.google.com](https://code.earthengine.google.com), paste `gee/flood_mapping_sindh_2022.js` and click Run. Layers appear on the map, the accuracy check is printed to the console, and two export tasks show up under *Tasks*.
+
+**Python / notebook:**
+```bash
+pip install -r requirements.txt
+earthengine authenticate
+python python/flood_mapping.py --project YOUR_GCP_PROJECT --province Sindh
+```
+To run the analysis for another province, change `PROVINCE` / `--province` (for example `Balochistan` or `Punjab`).
+
+## Outputs
+- `sindh_flood_extent_2022.tif`: binary flood raster, 10 m, UTM 42N (EPSG:32642)
+- `sindh_flood_district_stats_2022.csv`: per district: area, flooded km², flooded cropland km², exposed population
+- Console: S1 versus S2 error matrix, overall agreement and Cohen's κ
+
+## Design choices
+- **VV over VH.** VV gives stronger contrast between open water and land in agricultural plains.
+- **A two-condition rule (change *and* absolute threshold).** Requiring both cuts false positives from wet soil and from radar shadow.
+- **HAND < 15 m and slope < 5°.** These remove terrain-induced dark returns in the Kirthar Range on the western edge of the province.
+- **Population via fractional overlap.** Each 100 m GHSL cell's population is weighted by the share of its area that is flooded, which avoids counting a whole cell when only part of it is wet.
+- **Validation caveat.** MNDWI is an independent sensor, but it misses water under cloud and under vegetation canopy. The κ score therefore measures *agreement between sensors*, not accuracy against ground truth.
+
+## Related work
+- [pakistan-power-flood-exposure-gis](https://github.com/saeedkhanzeerak/pakistan-power-flood-exposure-gis): overlay the exported extent on power assets.
+- [south-asia-carbon-development-atlas](https://github.com/saeedkhanzeerak/south-asia-carbon-development-atlas)
+
+---
+**Author:** Muhammad Saeed Akhtar, GIS & Remote Sensing Specialist · [GeoVarix Solutions LLC](https://saeedkhanzeerak.github.io) · [GitHub](https://github.com/saeedkhanzeerak)
