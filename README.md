@@ -8,17 +8,17 @@ An operational, cloud-independent workflow that maps the **2022 Sindh flood exte
 
 ```mermaid
 flowchart LR
-  A[S1 GRD VV IW<br/>pre: Jun 2022<br/>post: late Aug–Sep 2022] --> B[Median composite +<br/>50 m focal-median<br/>speckle filter]
-  B --> C[Change detection<br/>ΔVV < −3 dB AND<br/>VV_post < −16 dB]
-  C --> D{Masks}
-  D -->|JRC GSW seasonality ≥ 10 mo| E[remove permanent water]
-  D -->|SRTM slope > 5°| E
-  D -->|MERIT HAND > 15 m| E
-  E --> F[Connected-pixel<br/>cleanup ≥ 8 px]
-  F --> G[Flood extent 10 m]
-  G --> H[S2 MNDWI cross-check<br/>stratified sample,<br/>error matrix + κ]
-  G --> I[Exposure: GHSL 2020 pop,<br/>ESA WorldCover cropland]
-  I --> J[District stats<br/>FAO GAUL L2 → CSV]
+  A["Sentinel-1 GRD, VV, IW<br/>pre: June 2022<br/>post: late Aug to Sep 2022"] --> B["Median composite<br/>+ 50 m focal-median filter"]
+  B --> C["Change detection<br/>VV drop of 3 dB or more<br/>and VV post below -16 dB"]
+  C --> D{"Masks"}
+  D -->|"JRC permanent water"| E["Clean candidate water"]
+  D -->|"SRTM slope over 5 deg"| E
+  D -->|"MERIT HAND over 15 m"| E
+  E --> F["Connected-pixel cleanup<br/>8 px minimum"]
+  F --> G["Flood extent, 10 m"]
+  G --> H["Sentinel-2 MNDWI cross-check<br/>error matrix + kappa"]
+  G --> I["Exposure: GHSL 2020 population<br/>ESA WorldCover cropland"]
+  I --> J["District statistics<br/>FAO GAUL L2 to CSV"]
 ```
 
 ## Results
